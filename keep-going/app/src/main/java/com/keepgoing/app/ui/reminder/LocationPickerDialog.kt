@@ -128,7 +128,7 @@ fun LocationPickerDialog(
             maxZoomLevel = 20.0
             controller.setZoom(if (initial != null) 17.0 else 15.0)
             controller.setCenter(center)
-            if (dark) overlayManager.tilesOverlay.setColorFilter(TilesOverlay.INVERTED_COLORS)
+            if (dark) overlayManager.tilesOverlay.setColorFilter(TilesOverlay.INVERT_COLORS)
         }
     }
     val circle = remember {

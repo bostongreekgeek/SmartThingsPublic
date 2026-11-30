@@ -64,7 +64,7 @@ import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.BottomAppBarDefaults
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -259,7 +259,7 @@ fun HomeScreen(
                             FloatingActionButton(
                                 onClick = { onNewNote("text", labelIdForNew) },
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                elevation = BottomAppBarDefaults.bottomAppBarFabElevation(),
+                                elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),
                             ) { Icon(Icons.Outlined.Add, "New note") }
                         },
                     )
