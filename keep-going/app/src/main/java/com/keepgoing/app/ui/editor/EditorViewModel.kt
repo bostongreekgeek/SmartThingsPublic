@@ -279,27 +279,32 @@ class EditorViewModel(
 
     override fun onCleared() {
         saveJob?.cancel()
-        val id = noteId
         val t = title
         val c = content
         val list = isChecklist
         val its = itemEntities()
-        val wasDirty = dirty
         val empty = !hasContent()
         val nd = note.value
         val readOnly = isReadOnly
         container.appScope.launch {
             if (readOnly) return@launch
-            if (id > 0) {
-                if (wasDirty) repo.updateContent(id, t, c, list, its)
-                val hasExtras = nd != null && (nd.images.isNotEmpty() || nd.note.hasReminder)
-                if (empty && !hasExtras) {
-                    repo.deleteForever(listOf(id))
-                    container.messages.trySend(UiMessage("Empty note discarded"))
+            // Take the save lock so an in-flight autosave can't race us into a duplicate note.
+            saveMutex.withLock {
+                val id = noteId
+                if (id > 0) {
+                    if (dirty) repo.updateContent(id, t, c, list, its)
+                    dirty = false
+                    val hasExtras = nd != null && (nd.images.isNotEmpty() || nd.note.hasReminder || nd.labels.isNotEmpty())
+                    if (empty && !hasExtras) {
+                        repo.deleteForever(listOf(id))
+                        container.messages.trySend(UiMessage("Empty note discarded"))
+                    }
+                } else if (!empty) {
+                    repo.createNote(
+                        NoteEntity(title = t, content = c, isChecklist = list, color = draftColor), its,
+                        listOfNotNull(presetLabel.takeIf { it > 0 }),
+                    )
                 }
-            } else if (!empty) {
-                repo.createNote(NoteEntity(title = t, content = c, isChecklist = list, color = draftColor), its,
-                    listOfNotNull(presetLabel.takeIf { it > 0 }))
             }
         }
         super.onCleared()

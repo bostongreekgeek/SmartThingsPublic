@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
                     AppNavHost(nav)
                     LaunchedEffect(pendingRoute) {
                         pendingRoute?.let { route ->
-                            nav.navigate(route) { launchSingleTop = true }
+                            nav.navigate(route)
                             pendingRoute = null
                         }
                     }
