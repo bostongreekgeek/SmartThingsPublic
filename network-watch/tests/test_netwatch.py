@@ -56,7 +56,7 @@ class T(unittest.TestCase):
         self.assertIn("Living Room Printer", fp["details"])
         self.assertIn("PRINTER01", fp["details"])
         self.assertTrue(devices.is_random_mac("da:a1:19:00:00:01"))
-        self.assertFalse(devices.is_random_mac("aa:bb:cc:00:00:01"))
+        self.assertFalse(devices.is_random_mac("a8:bb:cc:00:00:01"))
 
     def test_alert_cooldown(self):
         self.assertTrue(db.record_alert(self.con, "k", "x", "m", 6))
