@@ -1,0 +1,15 @@
+services:
+  netwatch:
+    build: .
+    container_name: netwatch
+    restart: unless-stopped
+    network_mode: host          # needed so the ARP scan sees the LAN and MAC addresses
+    cap_add:
+      - NET_RAW                 # nmap ARP scan
+    env_file: .env
+    environment:
+      TZ: America/New_York      # assumption (Norwood, MA); change if wrong
+    volumes:
+      - ./data:/data
+      # Pi-hole's database, read-only. Set the left side to YOUR Pi-hole path (see README step 3).
+      - ${NW_PIHOLE_DB_HOST}:/pihole/pihole-FTL.db:ro
