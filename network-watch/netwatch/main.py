@@ -21,6 +21,10 @@ def do_scan(con, cfg):
     return len(new)
 
 
+def do_identify(con, cfg):
+    return devices.fingerprint_pending(con, limit=2)
+
+
 def do_ingest(con, cfg):
     return dns_pihole.ingest(con, cfg.pihole_db)
 
@@ -54,12 +58,15 @@ def safe(name, fn, con, cfg):
 def run(cfg):
     con = db.connect(cfg.db_path)
     log.info("Network Watch started: %s", cfg.masked())
-    last = {"scan": 0, "ingest": 0, "check": 0}
+    last = {"scan": 0, "ingest": 0, "check": 0, "identify": 0}
     while True:
         now = time.time()
         if now - last["scan"] >= cfg.scan_minutes * 60:
             safe("scan", do_scan, con, cfg)
             last["scan"] = now
+        if now - last["identify"] >= 15 * 60:  # 2 devices per 15 min: gentle on the network
+            safe("identify", do_identify, con, cfg)
+            last["identify"] = now
         if now - last["ingest"] >= cfg.ingest_minutes * 60:
             safe("ingest", do_ingest, con, cfg)
             last["ingest"] = now
@@ -75,8 +82,10 @@ def run(cfg):
 def main():
     p = argparse.ArgumentParser(prog="netwatch")
     sub = p.add_subparsers(dest="cmd", required=True)
-    for c in ("run", "scan", "ingest", "check", "report", "devices", "config"):
+    for c in ("run", "scan", "ingest", "check", "report", "devices", "config", "identify"):
         sub.add_parser(c)
+    i = sub.add_parser("info", help="show everything known about one device")
+    i.add_argument("mac")
     t = sub.add_parser("trust", help="mark a device as known: trust <mac> [label]")
     t.add_argument("mac")
     t.add_argument("label", nargs="?")
@@ -100,10 +109,14 @@ def main():
         print("alerts sent:", do_check(con, cfg))
     elif a.cmd == "report":
         print(do_report(con, cfg))
+    elif a.cmd == "identify":
+        print("fingerprinted:", do_identify(con, cfg))
+    elif a.cmd == "info":
+        print(devices.describe(con, a.mac))
     elif a.cmd == "devices":
         for d in con.execute("SELECT * FROM devices ORDER BY known, ip"):
             print(f"{'ok ' if d['known'] else 'NEW'} {d['mac']} {d['ip']:<15} "
-                  f"{d['label'] or d['hostname'] or '':<24} {d['vendor'] or ''}")
+                  f"{d['label'] or d['hostname'] or '':<22} {(d['vendor'] or ('RANDOM-MAC' if devices.is_random_mac(d['mac']) else '')):<22} {d['os_guess'] or ''}")
     elif a.cmd == "trust":
         n = con.execute("UPDATE devices SET known=1, label=COALESCE(?,label) WHERE mac=?",
                         (a.label, a.mac.lower())).rowcount

@@ -22,6 +22,11 @@ def connect(path):
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    have = {r["name"] for r in con.execute("PRAGMA table_info(devices)")}
+    for col in ("os_guess", "ports", "details", "fingerprinted_at"):
+        if col not in have:
+            con.execute(f"ALTER TABLE devices ADD COLUMN {col} " + ("INTEGER" if col.endswith("_at") else "TEXT"))
+    con.commit()
     return con
 
 

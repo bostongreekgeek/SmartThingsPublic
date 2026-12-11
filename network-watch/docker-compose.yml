@@ -5,7 +5,8 @@ services:
     restart: unless-stopped
     network_mode: host          # needed so the ARP scan sees the LAN and MAC addresses
     cap_add:
-      - NET_RAW                 # nmap ARP scan
+      - NET_RAW                 # nmap ARP scan and fingerprinting
+      - NET_ADMIN               # nmap OS detection (ASSUMPTION: needed; remove if the scan works without)
     env_file: .env
     environment:
       TZ: America/New_York      # assumption (Norwood, MA); change if wrong

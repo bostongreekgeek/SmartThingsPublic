@@ -42,6 +42,22 @@ class T(unittest.TestCase):
         self.assertEqual([n["mac"] for n in new], ["aa:bb:cc:00:00:02"])
         self.assertEqual(devices.update_inventory(self.con, found, 6), [])  # only alerts once
 
+    def test_fingerprint_parse(self):
+        xml = """<nmaprun><host><ports>
+<port protocol="tcp" portid="80"><state state="open"/><service name="http" product="lighttpd" version="1.4"/>
+<script id="http-title" output="Living Room Printer"/></port>
+<port protocol="tcp" portid="22"><state state="closed"/></port></ports>
+<os><osmatch name="Linux 5.x" accuracy="95"/></os>
+<hostscript><script id="nbstat" output="NetBIOS name: PRINTER01"/></hostscript></host></nmaprun>"""
+        fp = devices.parse_fingerprint_xml(xml)
+        self.assertEqual(fp["os_guess"], "Linux 5.x (95%)")
+        self.assertIn("80/tcp http lighttpd 1.4", fp["ports"])
+        self.assertNotIn("22/tcp", fp["ports"])
+        self.assertIn("Living Room Printer", fp["details"])
+        self.assertIn("PRINTER01", fp["details"])
+        self.assertTrue(devices.is_random_mac("da:a1:19:00:00:01"))
+        self.assertFalse(devices.is_random_mac("aa:bb:cc:00:00:01"))
+
     def test_alert_cooldown(self):
         self.assertTrue(db.record_alert(self.con, "k", "x", "m", 6))
         self.assertFalse(db.record_alert(self.con, "k", "x", "m", 6))

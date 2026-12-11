@@ -35,6 +35,17 @@ Assumptions to check on the NAS are marked ASSUMPTION below.
    then `docker compose up -d`.
 9. Mark your devices: `... trust <mac> "Living room TV"` (labels show up in alerts and reports).
 
+## Identifying devices (deep fingerprint)
+Every 15 min the loop deep-scans up to 2 devices (never fingerprinted, or older than 30 days), gently
+(-T3, one device at a time). It records: OS guess, open ports/services and versions, web page titles,
+NetBIOS/UPnP/mDNS names, certificate names. By hand:
+- `... netwatch identify`  fingerprint 2 pending devices now (1-3 min each)
+- `... netwatch devices`   list: NEW/ok, MAC, IP, name, vendor (or RANDOM-MAC), OS guess
+- `... netwatch info <mac>` everything known about one device
+Phones/laptops with "private Wi-Fi address" show RANDOM-MAC and no vendor; the name, OS guess and
+ports are then the best clues. Sleeping devices may show little. Only scan your own network.
+UNTESTED against real devices; OS detection may need extra container permissions (NET_ADMIN added).
+
 ## Known gaps / next
 - Only devices that use Pi-hole for DNS are seen in DNS statistics. Others appear in the inventory only.
 - Behind the eero's NAT, check whether Pi-hole sees real client IPs (if every query comes from one IP,
